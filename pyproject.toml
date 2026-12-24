@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "udbench"
+dynamic = ["version"]
+description = "The Unidroid benchmark bundle format, safe archives and the local bundle cache"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Unidroid" }]
+dependencies = ["pyyaml>=6"]
+
+[project.optional-dependencies]
+# Needed for `udbench.hub` and `.transfer` (download and upload).
+hub = ["httpx>=0.27"]
+
+[dependency-groups]
+dev = ["httpx>=0.27", "pytest>=8", "ruff>=0.6", "mypy>=1.11", "types-PyYAML>=6"]
+
+[tool.hatch.version]
+path = "src/udbench/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/udbench"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.mypy]
+packages = ["udbench"]
+mypy_path = "src"
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

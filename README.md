@@ -76,8 +76,8 @@ packed = pack(Path("my-bench"), Path("out.zip"))  # .env files, caches and .git 
 zip_problems(open("out.zip", "rb"))  # the same checks, plus archive safety, without unpacking
 ```
 
-Archives with links, absolute or `..` paths, encrypted or duplicate files, or too much content are refused before
-anything is written.
+Archives with links, absolute or `..` paths, encrypted files or too much content are refused before anything is written.
+When an archive lists a file twice, the last one counts.
 
 ## Tests in other projects
 

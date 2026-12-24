@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import multiprocessing
 import os
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -38,6 +39,15 @@ def test_add_then_resolve(tmp_path: Path, cache: Cache):
 def test_a_wrapped_archive_is_stored_unwrapped(tmp_path: Path, cache: Cache, wrap: str):
     cache.add("demo-bench", make_zip(tmp_path, wrap=wrap))
     assert (cache.root / "demo-bench/bundle/manifest.yaml").is_file()
+    assert cache.verify("demo-bench") == []
+
+
+@pytest.mark.filterwarnings("ignore:Duplicate name")
+def test_a_bundle_with_two_thumbnails_installs_and_verifies(tmp_path: Path, cache: Cache):
+    archive = make_zip(tmp_path, **{"thumbnail.png": b"old"})
+    with zipfile.ZipFile(archive, "a") as zf:
+        zf.writestr("thumbnail.png", b"new")
+    assert cache.add("demo-bench", archive).file("thumbnail.png").read_bytes() == b"new"
     assert cache.verify("demo-bench") == []
 
 

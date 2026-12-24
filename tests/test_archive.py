@@ -87,8 +87,21 @@ def test_attacks_are_refused_before_anything_is_written(tmp_path: Path, name: st
 
 
 @pytest.mark.filterwarnings("ignore:Duplicate name")
-def test_a_file_listed_twice_is_refused():
-    assert "twice" in zip_problems(io.BytesIO(raw_zip([("manifest.yaml", b"id: other\n")])))[0]
+def test_the_last_copy_of_a_file_counts_everywhere(tmp_path: Path):
+    """Published bundles hold two thumbnails. The check and the unpacked bundle must agree on which file they mean."""
+    data = raw_zip([("thumbnail.png", b"old"), ("thumbnail.png", b"new"), ("manifest.yaml", b"id: last\n")])
+    (tmp_path / "a.zip").write_bytes(data)
+    assert zip_problems(io.BytesIO(data), expected_id="last") == []
+    assert "'last' must equal" in zip_problems(io.BytesIO(data), expected_id="demo-bench")[0]
+    records = extract(tmp_path / "a.zip", tmp_path / "out")
+    assert (tmp_path / "out/thumbnail.png").read_bytes() == b"new" and records["thumbnail.png"].size == 3
+    assert (tmp_path / "out/manifest.yaml").read_bytes() == b"id: last\n"
+
+
+@pytest.mark.filterwarnings("ignore:Duplicate name")
+def test_a_hidden_copy_is_still_checked():
+    link = special("thumbnail.png", 0o120777)
+    assert "symlink" in zip_problems(io.BytesIO(raw_zip([(link, b"/etc/passwd"), ("thumbnail.png", b"x")])))[0]
 
 
 @pytest.mark.parametrize("data", [b"", b"not a zip", b"PK\x05\x06", b"PK\x05\x06" + b"\0" * 18])

@@ -162,8 +162,6 @@ def _members_problem(infos: list[zipfile.ZipInfo], limits: Limits) -> str | None
         name = info.filename.removesuffix("/")
         if info.is_dir():
             folders.add(name)
-        elif name in files:  # a check could read one copy and unpacking write the other
-            return f"archive contains a file twice: {name!r}"
         else:
             files.add(name)
         folders.update(str(parent) for parent in PurePosixPath(name).parents)
@@ -222,6 +220,8 @@ def extract(archive: Path, target: Path, *, limits: Limits = LIMITS) -> dict[str
     """Unpack ``archive`` into the new folder ``target``. Returns the size and sha256 of every file.
 
     Nothing is written before every entry has been checked, and ``target`` is removed again when unpacking fails.
+    When the archive lists a file twice, the last one counts, as for ``zip_problems`` and ``zipfile`` itself. Bundles
+    that were uploaded by udcli before 0.8 with ``--thumbnail`` can hold two thumbnails.
     Modes in the archive are ignored: files are 0644 and folders 0755.
 
     Raises:
@@ -240,7 +240,7 @@ def extract(archive: Path, target: Path, *, limits: Limits = LIMITS) -> dict[str
                 if problem is not None:
                     raise BundleError(problem)
                 left = limits.unpacked_bytes
-                for info in infos:
+                for info in {info.filename: info for info in infos}.values():
                     path = target.joinpath(*info.filename.removesuffix("/").split("/"))
                     if info.is_dir():
                         path.mkdir(parents=True, exist_ok=True)
